@@ -49,7 +49,14 @@ public class ChestShopSignTest {
             "1K",
             "S 1K",
             "S 10M",
-            "1K S"
+            "1K S",
+            "B .5",
+            "S .5",
+            ".5 S",
+            "B .5K",
+            "B .5 : S .25",
+            ".5 B : .25 S",
+            "S.75:B.75"
     })
     public void testLegalSignPriceLine(String line) {
         assertTrue(validateSignLine(PRICE_LINE, line));
@@ -65,7 +72,10 @@ public class ChestShopSignTest {
             "1 B:S -1M",
             "S 1MK",
             "B -1K : S10K",
-            "B1Z"
+            "B1Z",
+            "B .",
+            "S .K",
+            "B 1 : S ."
     })
     public void testIllegalSignPriceLine(String line) {
         assertFalse(validateSignLine(PRICE_LINE, line));
