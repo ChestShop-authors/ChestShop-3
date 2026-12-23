@@ -24,6 +24,7 @@ public class ChestShopSignTest {
     public void testLegalSignQuantityLine(String line) {
         assertTrue(validateSignLine(QUANTITY_LINE, line));
     }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "-1",
@@ -49,6 +50,21 @@ public class ChestShopSignTest {
             "1K",
             "S 1K",
             "S 10M",
+            "S 10 : B 1",
+            "S 10 : 10 B",
+            "S .1",
+            "S 0.1 : 0.1 B",
+            "S .1 : .1 B",
+            "0.1 S : 0.1 B",
+            ".1 S : B.1",
+            "0.1 S : B0.1",
+            "S.1 : B.1",
+            "S 0.1 : B0.1",
+            "S 0.1",
+            "S 1e10",
+            "S 10E10",
+            "S 2.3E4",
+            "S .3E4",
             "1K S"
     })
     public void testLegalSignPriceLine(String line) {
@@ -61,6 +77,8 @@ public class ChestShopSignTest {
             "B : S 2",
             "B S 2",
             "B 1 2",
+            "B 1 : S 2 S",
+            "B 1 B",
             "10KB",
             "1 B:S -1M",
             "S 1MK",

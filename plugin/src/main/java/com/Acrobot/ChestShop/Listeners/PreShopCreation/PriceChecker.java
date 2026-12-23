@@ -29,6 +29,7 @@ public class PriceChecker implements Listener {
         }
         line = line.replaceAll("(\\.\\d*[1-9])0+", "$1"); //remove trailing zeroes
         line = line.replaceAll("(\\d)\\.0+(\\D|$)", "$1$2"); //remove point and zeroes from strings that only have trailing zeros
+        line = line.replaceAll("(\\D|^)\\.(\\d+)", "$10.$2"); //add leading zero if only dot is used
 
         String[] parts = line.split(":");
 

@@ -149,6 +149,18 @@ public class PriceCheckerTest {
         assertEquals("S75000:B.75", ChestShopSign.getPrice(createEventFromString("S75000:B.75000").getSignLines()));
     }
 
+    @Test
+    public void testAddLeadingZeroToDecimal() {
+        assertEquals("S0.75", ChestShopSign.getPrice(createEventFromString("S.75").getSignLines()));
+        assertEquals("S 0.75", ChestShopSign.getPrice(createEventFromString("S .75").getSignLines()));
+        assertEquals("S0.75:B0.75", ChestShopSign.getPrice(createEventFromString("S.75:B.75").getSignLines()));
+        assertEquals("S 0.75 : B 0.75", ChestShopSign.getPrice(createEventFromString("S .75 : B .75").getSignLines()));
+        assertEquals("S75000:B0.75", ChestShopSign.getPrice(createEventFromString("S75000:B0.75").getSignLines()));
+        assertEquals("S75000 : B0.75", ChestShopSign.getPrice(createEventFromString("S75000 : B0.75").getSignLines()));
+        assertEquals("S0.75 : 0.75B", ChestShopSign.getPrice(createEventFromString("S.75 : 0.75B").getSignLines()));
+        assertEquals("0.75S : 0.75B", ChestShopSign.getPrice(createEventFromString(".75S : 0.75B").getSignLines()));
+    }
+
     private static BigDecimal getExactSellPrice(PreShopCreationEvent event) {
         return PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines()));
     }
