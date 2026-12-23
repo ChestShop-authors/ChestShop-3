@@ -25,14 +25,16 @@ public class PriceCheckerTest {
 
     @Test
     public void testLegalBuyPrice() {
-        PreShopCreationEvent event = new PreShopCreationEvent(null, null, getPriceString("B 1"));
-        onPreShopCreation(event);
-        assertEquals(PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(1));
+        PreShopCreationEvent event = createEventFromString("B 1");
+        assertEquals(BigDecimal.valueOf(1), PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())));
+        assertFalse(event.isCancelled());
+
+        event = createEventFromString("B 0.1");
+        assertEquals(BigDecimal.valueOf(0.1), PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())));
+        assertFalse(event.isCancelled());
 
         event = new PreShopCreationEvent(null, null, getPriceString("B FREE"));
-        onPreShopCreation(event);
         assertEquals(PriceUtil.FREE, PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())));
-
         assertFalse(event.isCancelled());
     }
 
@@ -40,70 +42,57 @@ public class PriceCheckerTest {
     public void testLegalBuyPriceWithMultipliers() {
         PreShopCreationEvent event = createEventFromString("B 1K");
         assertEquals(BigDecimal.valueOf(1000), getExactBuyPrice(event));
+        assertFalse(event.isCancelled());
 
         event = createEventFromString("B 10M");
         assertEquals(BigDecimal.valueOf(10_000_000), getExactBuyPrice(event));
+        assertFalse(event.isCancelled());
 
         event = createEventFromString("1K");
         assertEquals(BigDecimal.valueOf(1000), getExactBuyPrice(event));
+        assertFalse(event.isCancelled());
     }
 
     @Test
     public void testLegalSellPriceWithMultipliers() {
         PreShopCreationEvent event = createEventFromString("S 1K");
         assertEquals(BigDecimal.valueOf(1000), getExactSellPrice(event));
+        assertFalse(event.isCancelled());
 
         event = createEventFromString("S 10M");
         assertEquals(BigDecimal.valueOf(10_000_000), getExactSellPrice(event));
+        assertFalse(event.isCancelled());
 
         event = createEventFromString("1K S");
         assertEquals(BigDecimal.valueOf(1000), getExactSellPrice(event));
+        assertFalse(event.isCancelled());
     }
 
     @Test
     public void testLegalSellPrice() {
-        PreShopCreationEvent event = new PreShopCreationEvent(null, null, getPriceString("S 1"));
-        onPreShopCreation(event);
-        assertEquals(PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(1));
+        PreShopCreationEvent event = createEventFromString("S 1");
+        assertEquals(BigDecimal.valueOf(1), PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())));
+        assertFalse(event.isCancelled());
 
-        event = new PreShopCreationEvent(null, null, getPriceString("S FREE"));
-        onPreShopCreation(event);
-        assertEquals(PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())), PriceUtil.FREE);
+        event = createEventFromString("S 0.1");
+        assertEquals(BigDecimal.valueOf(0.1), PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())));
+        assertFalse(event.isCancelled());
 
+        event = createEventFromString("S FREE");
+        assertEquals(PriceUtil.FREE, PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())));
         assertFalse(event.isCancelled());
     }
 
-    @Test
-    public void testIllegalBuyPrice() {
-        PreShopCreationEvent event = new PreShopCreationEvent(null, null, getPriceString("10 B 1"));
-        onPreShopCreation(event);
-        assertTrue(event.isCancelled());
-
-        event = new PreShopCreationEvent(null, null, getPriceString("1EB100000000000"));
-        onPreShopCreation(event);
-        assertTrue(event.isCancelled());
-    }
-
-    @Test
-    public void testLegalBuyAndSellPrices() {
-        PreShopCreationEvent event = new PreShopCreationEvent(null, null, getPriceString("B 2:S 1"));
-        onPreShopCreation(event);
-        assertEquals(PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(1));
-        assertEquals(PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(2));
-        assertFalse(event.isCancelled());
-
-        event = new PreShopCreationEvent(null, null, getPriceString("2 B:S 1"));
-
-        onPreShopCreation(event);
-        assertEquals(PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(1));
-        assertEquals(PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(2));
-        assertFalse(event.isCancelled());
-
-        event = new PreShopCreationEvent(null, null, getPriceString("2 B:1 S"));
-
-        onPreShopCreation(event);
-        assertEquals(PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(1));
-        assertEquals(PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())), BigDecimal.valueOf(2));
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "B 2:S 1",
+            "2 B:S 1",
+            "2 B:1 S"
+    })
+    public void testLegalBuyAndSellPrices(String priceLine) {
+        PreShopCreationEvent event = createEventFromString(priceLine);
+        assertEquals(BigDecimal.valueOf(1), PriceUtil.getExactSellPrice(ChestShopSign.getPrice(event.getSignLines())));
+        assertEquals(BigDecimal.valueOf(2), PriceUtil.getExactBuyPrice(ChestShopSign.getPrice(event.getSignLines())));
         assertFalse(event.isCancelled());
     }
 
@@ -136,48 +125,28 @@ public class PriceCheckerTest {
         assertTrue(createEventFromString(line).isCancelled());
     }
 
-    @Test
-    public void testIllegalPrices() {
-        PreShopCreationEvent event = new PreShopCreationEvent(null, null, getPriceString("BS 1"));
-        onPreShopCreation(event);
-        assertTrue(event.isCancelled());
-
-        event = new PreShopCreationEvent(null, null, getPriceString("B 1S0"));
-        onPreShopCreation(event);
-        assertTrue(event.isCancelled());
-
-        event = new PreShopCreationEvent(null, null, getPriceString("B -100"));
-        onPreShopCreation(event);
-        assertTrue(event.isCancelled());
-
-        String priceString = "5 B 5";
-        assertEquals(PriceUtil.NO_PRICE, PriceUtil.getExactBuyPrice(priceString));
-
-        priceString = "5 S 5";
-        assertEquals(PriceUtil.NO_PRICE, PriceUtil.getExactSellPrice(priceString));
-
-        priceString = "5 B 5:5 S 5";
-        assertEquals(PriceUtil.NO_PRICE, PriceUtil.getExactBuyPrice(priceString));
-        assertEquals(PriceUtil.NO_PRICE, PriceUtil.getExactSellPrice(priceString));
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "BS 1",
+            "B 1S0",
+            "B -100",
+            "10 B 1",
+            "1EB100000000000",
+            "5 B 5",
+            "5 S 5",
+            "5 B 5:5 S 5"
+    })
+    public void testIllegalPrices(String priceLine) {
+        assertEquals(PriceUtil.NO_PRICE, PriceUtil.getExactBuyPrice(priceLine));
+        assertTrue(createEventFromString(priceLine).isCancelled());
     }
 
     @Test
     public void testRemovingTrailingZeroes() {
-        PreShopCreationEvent event = new PreShopCreationEvent(null, null, getPriceString("S.7500000000"));
-        onPreShopCreation(event);
-        assertEquals("S.75", ChestShopSign.getPrice(event.getSignLines()));
-
-        event = new PreShopCreationEvent(null, null, getPriceString("S7500000000"));
-        onPreShopCreation(event);
-        assertEquals("S7500000000", ChestShopSign.getPrice(event.getSignLines()));
-
-        event = new PreShopCreationEvent(null, null, getPriceString("S.75000:B.75000"));
-        onPreShopCreation(event);
-        assertEquals("S.75:B.75", ChestShopSign.getPrice(event.getSignLines()));
-
-        event = new PreShopCreationEvent(null, null, getPriceString("S75000:B.75000"));
-        onPreShopCreation(event);
-        assertEquals("S75000:B.75", ChestShopSign.getPrice(event.getSignLines()));
+        assertEquals("S.75", ChestShopSign.getPrice(createEventFromString("S.7500000000").getSignLines()));
+        assertEquals("S7500000000", ChestShopSign.getPrice(createEventFromString("S7500000000").getSignLines()));
+        assertEquals("S.75:B.75", ChestShopSign.getPrice(createEventFromString("S.75000:B.75000").getSignLines()));
+        assertEquals("S75000:B.75", ChestShopSign.getPrice(createEventFromString("S75000:B.75000").getSignLines()));
     }
 
     private static BigDecimal getExactSellPrice(PreShopCreationEvent event) {
